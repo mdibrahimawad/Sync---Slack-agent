@@ -1,0 +1,18 @@
+{
+  "roadmap": {
+    "sso": {
+      "status": "planned",
+      "timeframe": "Q4 2026",
+      "ref": "roadmap#sso",
+      "aliases": ["single sign-on", "enterprise login", "feature:sso"],
+      "snippet": "SSO — planned Q4 2026"
+    },
+    "export": {
+      "status": "in progress",
+      "timeframe": "Q3 2026",
+      "ref": "roadmap#export",
+      "aliases": ["data export", "feature:export"],
+      "snippet": "Export feature — in progress Q3 2026"
+    }
+  }
+}

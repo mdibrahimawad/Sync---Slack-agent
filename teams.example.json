@@ -1,0 +1,27 @@
+{
+  "teams": [
+    {
+      "id": "team-backend",
+      "name": "Backend",
+      "channel_ids": ["C012BACKEND", "C012API"],
+      "lead_user_id": "U012BACKLEAD",
+      "manager_user_id": "U012BACKMGR",
+      "user_group_id": "S012BACKEND",
+      "github_repo": "acme/backend",
+      "jira_project_key": "BE",
+      "aliases": ["backend team", "api team", "platform backend"]
+    },
+    {
+      "id": "team-marketing",
+      "name": "Marketing",
+      "channel_ids": ["C034MARKETING", "C034CAMPAIGNS"],
+      "lead_user_id": "U034MKTLEAD",
+      "manager_user_id": "U034MKTMGR",
+      "user_group_id": "S034MARKETING",
+      "github_repo": null,
+      "jira_project_key": "MKT",
+      "aliases": ["marketing team", "campaigns", "growth marketing"]
+    }
+  ]
+}
+

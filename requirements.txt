@@ -1,0 +1,11 @@
+slack-bolt
+slack-sdk
+openai
+pydantic>=2
+python-dotenv
+python-dateutil
+apscheduler
+httpx
+pytest
+ruff
+

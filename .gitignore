@@ -1,0 +1,24 @@
+# Secrets — NEVER commit
+.env
+*.env
+
+# Local database
+sync.db
+sync.db-shm
+sync.db-wal
+*.db
+
+# Virtual environment (huge, not needed)
+.venv/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# OS junk
+.DS_Store
+
+# Company config (may hold real company data)
+company_context.json
