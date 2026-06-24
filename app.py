@@ -7,6 +7,7 @@ from slack_bolt.adapter.socket_mode import SocketModeHandler
 
 from config import ConfigError, Settings, configure_logging, load_settings
 from core.company_context import load_company_roadmap_from_config
+from core.digest_schedule import register_digest_job
 from core.escalation import start_scheduler
 from core.history_scan import bot_user_id as fetch_bot_user_id
 from core.team_registry import TeamRegistry, seed_teams_from_config
@@ -72,6 +73,14 @@ def main() -> int:
         default_timezone=settings.default_timezone,
         logger=logger,
         interval_minutes=settings.escalation_interval_minutes,
+    )
+    register_digest_job(
+        scheduler=_scheduler,
+        client=startup_client,
+        db=db,
+        registry=registry,
+        settings=settings,
+        logger=logger,
     )
     app = create_app(settings, db=db, registry=registry, scheduler=_scheduler, bot_user_id=bot_user_id)
     logger.info(

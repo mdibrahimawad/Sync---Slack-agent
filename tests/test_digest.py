@@ -56,3 +56,5 @@ def test_digest_reflects_counts_and_notable_items() -> None:
     assert "*Possible conflicts:* 1" in digest
     assert "<https://slack.example/item-overdue|sso" in digest
     assert "*Waiting or blocked:*" in digest
+    assert build_digest(items, contradictions).splitlines()[0] == "*Here’s what Sync is tracking*"
+    assert build_digest(items, contradictions, title="*Team digest: Sales*").splitlines()[0] == "*Team digest: Sales*"

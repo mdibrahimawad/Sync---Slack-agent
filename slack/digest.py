@@ -11,11 +11,16 @@ from slack.display import friendly_date, risk_label, status_display
 MAX_NOTABLE_ITEMS = 5
 
 
-def build_digest(items: list[Item], contradictions: list[Contradiction]) -> str:
+def build_digest(
+    items: list[Item],
+    contradictions: list[Contradiction],
+    *,
+    title: str = "*Here’s what Sync is tracking*",
+) -> str:
     status_counts = Counter(item.status for item in items)
     risk_counts = Counter(item.risk_level for item in items)
     lines = [
-        "*Here’s what Sync is tracking*",
+        title,
         _count_line("By status", [(status_display(status), status_counts[status]) for status in Status]),
         _count_line("By risk", [(risk_label(risk), risk_counts[risk]) for risk in RiskLevel]),
         f"*Possible conflicts:* {len(contradictions)}",

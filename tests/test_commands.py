@@ -1,4 +1,5 @@
 from config import Settings
+from listeners import commands
 from listeners.commands import (
     HELP_TEXT,
     LINK_DENIED_TEXT,
@@ -182,6 +183,45 @@ def test_overdue_risky_mine_and_digest(tmp_path) -> None:
         assert "item-sso" in mine
         assert "item-export" in mine
         assert "*Here’s what Sync is tracking*" in digest
+    finally:
+        db.close()
+
+
+def test_trends_command_returns_ephemeral_compatible_text_without_live_llm(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(commands, "generate_trend_headline", lambda _payload: "Core has open overdue work.")
+    db, registry = setup_db(tmp_path)
+    try:
+        trends = query("trends", "", "U1", db, registry)
+
+        assert "*Trends:*" in trends
+        assert "Core has open overdue work." in trends
+        assert "Open by status" in trends
+    finally:
+        db.close()
+
+
+def test_priorities_command_returns_ephemeral_compatible_top_7(tmp_path) -> None:
+    db, registry = setup_db(tmp_path)
+    try:
+        for index in range(8):
+            db.create_item(
+                make_item(
+                    f"item-extra-{index}",
+                    owner_user_id="U1",
+                    status=Status.DETECTED,
+                    risk_level=RiskLevel.LOW,
+                    subject=f"extra-{index}",
+                )
+            )
+
+        priorities = query("priorities", "", "U1", db, registry)
+
+        assert priorities.startswith("*Priorities:*")
+        assert "1. " in priorities
+        assert "7. " in priorities
+        assert "8. " not in priorities
+        assert "item-sso" in priorities
+        assert "high risk" in priorities
     finally:
         db.close()
 

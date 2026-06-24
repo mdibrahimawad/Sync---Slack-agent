@@ -308,3 +308,24 @@ def test_upsert_team_works_from_worker_threads(tmp_path) -> None:
         ]
     finally:
         db.close()
+
+
+def test_list_audit_since_returns_all_in_window_entries_without_cap(tmp_path) -> None:
+    db = SyncDB(tmp_path / "sync.db")
+    try:
+        db.append_audit(action="completed", item_id="old", ts="2026-05-01T00:00:00+00:00")
+        for index in range(125):
+            db.append_audit(
+                action="completed" if index % 2 == 0 else "edited",
+                item_id=f"item-{index}",
+                ts=f"2026-06-20T00:{index % 60:02d}:00+00:00",
+            )
+
+        all_entries = db.list_audit_since("2026-06-01T00:00:00+00:00")
+        completed_entries = db.list_audit_since("2026-06-01T00:00:00+00:00", action="completed")
+
+        assert len(all_entries) == 125
+        assert len(completed_entries) == 63
+        assert all(entry["action"] == "completed" for entry in completed_entries)
+    finally:
+        db.close()

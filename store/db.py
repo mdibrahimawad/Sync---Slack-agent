@@ -859,6 +859,41 @@ class SyncDB:
             for row in rows
         ]
 
+    def list_audit_since(self, since_ts: str, action: str | None = None) -> list[dict[str, str | None]]:
+        if action:
+            rows = self.conn.execute(
+                """
+                SELECT id, ts, actor_user_id, action, item_id, channel_id, detail
+                FROM audit_log
+                WHERE ts >= ?
+                  AND action = ?
+                ORDER BY ts DESC
+                """,
+                (since_ts, action),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                """
+                SELECT id, ts, actor_user_id, action, item_id, channel_id, detail
+                FROM audit_log
+                WHERE ts >= ?
+                ORDER BY ts DESC
+                """,
+                (since_ts,),
+            ).fetchall()
+        return [
+            {
+                "id": row["id"],
+                "ts": row["ts"],
+                "actor_user_id": row["actor_user_id"],
+                "action": row["action"],
+                "item_id": row["item_id"],
+                "channel_id": row["channel_id"],
+                "detail": row["detail"],
+            }
+            for row in rows
+        ]
+
     def set_canvas_meta(self, key: str, value: str) -> None:
         with self._write_lock, self.conn:
             self.conn.execute(

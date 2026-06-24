@@ -19,9 +19,11 @@ from core.audit import record_audit
 from core.health import build_health_report, render_health
 from core.history_scan import bot_user_id, run_history_scan
 from core.mutes import MuteParseError, channel_key, item_key, parse_duration, topic_key
+from core.prioritization import PriorityItem, prioritize
 from core.redaction import redact_text
 from core.router import slack_api_call
 from core.team_registry import TeamRegistry
+from core.trends import build_trends, generate_trend_headline, render_trends
 from core.verifier import IntegrationSettings
 from integrations.canvas import update_ledger
 from integrations.slack_client import create_slack_web_client
@@ -49,8 +51,8 @@ UNKNOWN_ITEM_TEXT = "I can’t find that item anymore."
 COMPANY_DENIED_TEXT = "Only a configured team manager can edit company context."
 HELP_TEXT = (
     "Try: `/sync status [topic]`, `/sync overdue`, `/sync risky`, `/sync mine`, "
-    "`/sync digest`, `/sync scan`, `/sync health`, `/sync audit`, `/sync snooze`, `/sync mute`, "
-    "`/sync link`, `/sync company`, or `/sync setup`."
+    "`/sync digest`, `/sync trends`, `/sync priorities`, `/sync scan`, `/sync health`, `/sync audit`, "
+    "`/sync snooze`, `/sync mute`, `/sync link`, `/sync company`, or `/sync setup`."
 )
 CHANNEL_MENTION_RE = re.compile(r"^<#([^>|]+)(?:\|[^>]+)?>$")
 
@@ -377,6 +379,12 @@ def handle_sync_query(
         return _items_response("Mine", _mine_items(db.list_items(), actor_id))
     if command == "digest":
         return build_digest(db.list_items(), db.list_contradictions())
+    if command == "trends":
+        return render_trends(
+            build_trends(db, datetime.now(UTC), headline_fn=generate_trend_headline)
+        )
+    if command == "priorities":
+        return _priorities_response(prioritize(db.list_items(), datetime.now(UTC)))
     if command == "link":
         response = _link_items(rest, actor_id, db, registry)
         if response.startswith("Linked") and client is not None and logger is not None:
@@ -643,6 +651,17 @@ def _items_response(title: str, items: list[Item]) -> str:
     if not items:
         return _empty_items_response(title)
     return "\n".join([f"*{title}:*", *_item_lines(items[:10])])
+
+
+def _priorities_response(priorities: list[PriorityItem]) -> str:
+    if not priorities:
+        return "No open priorities right now. ✅"
+    lines = ["*Priorities:*"]
+    lines.extend(
+        f"{index}. {_item_ref(priority.item)} — {priority.reason}"
+        for index, priority in enumerate(priorities[:7], start=1)
+    )
+    return "\n".join(lines)
 
 
 def _item_lines(items: list[Item]) -> list[str]:

@@ -57,6 +57,9 @@ class Settings(LlmSettings):
     backfill_message_cap: int = 200
     backfill_pace_seconds: float = 0.0
     thread_context_limit: int = 5
+    digest_cadence: str = "off"
+    digest_time: str = "09:00"
+    digest_day: str = "mon"
 
 
 def _required(name: str) -> str:
@@ -153,6 +156,9 @@ def load_settings() -> Settings:
         backfill_message_cap=_env_int("SYNC_BACKFILL_MESSAGE_CAP", 200),
         backfill_pace_seconds=_env_float("SYNC_BACKFILL_PACE_SECONDS", 0.0),
         thread_context_limit=_env_int("SYNC_THREAD_CONTEXT_LIMIT", 5),
+        digest_cadence=os.getenv("SYNC_DIGEST_CADENCE", "off").strip().casefold() or "off",
+        digest_time=os.getenv("SYNC_DIGEST_TIME", "09:00").strip() or "09:00",
+        digest_day=os.getenv("SYNC_DIGEST_DAY", "mon").strip().casefold() or "mon",
     )
 
 

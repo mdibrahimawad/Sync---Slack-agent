@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import UTC, datetime
 
+from core.prioritization import PriorityItem, prioritize
 from core.redaction import redact_text
+from core.trends import TrendResult, build_trends
 from models.item import Item, RiskLevel, Status
 from slack.display import risk_label, status_display
 from store.db import SyncDB
@@ -14,11 +17,12 @@ PRIVACY_LINE = "Sync only watches channels it’s added to, and it never stores 
 MAX_HOME_ITEMS = 5
 
 
-def build_home_view(db: SyncDB) -> dict:
+def build_home_view(db: SyncDB, *, trends: TrendResult | None = None) -> dict:
     items = db.list_items()
     status_counts = Counter(item.status for item in items)
     risk_counts = Counter(item.risk_level for item in items)
-    notable = _top_risky_overdue(items)
+    notable = _top_priorities(items)
+    active_trends = trends or build_trends(db, datetime.now(UTC))
 
     blocks = [
         {
@@ -36,6 +40,10 @@ def build_home_view(db: SyncDB) -> dict:
         {
             "type": "section",
             "text": {"type": "mrkdwn", "text": _notable_text(notable)},
+        },
+        {
+            "type": "section",
+            "text": {"type": "mrkdwn", "text": _trends_text(active_trends)},
         },
         {
             "type": "context",
@@ -91,28 +99,26 @@ def _risk_counts_text(counts: Counter[RiskLevel]) -> str:
     return "*Risk level:* " + (" · ".join(values) if values else "Nothing tracked yet.")
 
 
-def _top_risky_overdue(items: list[Item]) -> list[Item]:
-    notable = [
-        item
-        for item in items
-        if item.status == Status.OVERDUE or item.risk_level == RiskLevel.HIGH
-    ]
-    return sorted(
-        notable,
-        key=lambda item: (
-            item.status != Status.OVERDUE,
-            item.risk_level != RiskLevel.HIGH,
-            item.needed_by or item.due_date or "9999-12-31",
-            item.created_at,
-        ),
-    )[:MAX_HOME_ITEMS]
+def _top_priorities(items: list[Item]) -> list[PriorityItem]:
+    return prioritize(items, datetime.now(UTC))[:MAX_HOME_ITEMS]
 
 
-def _notable_text(items: list[Item]) -> str:
-    if not items:
+def _notable_text(priorities: list[PriorityItem]) -> str:
+    if not priorities:
         return "*Needs attention first:* Nothing urgent right now. ✅"
     lines = ["*Needs attention first:*"]
-    lines.extend(f"- {_item_link(item)}" for item in items)
+    lines.extend(f"- {_item_link(priority.item)} — {priority.reason}" for priority in priorities)
+    return "\n".join(lines)
+
+
+def _trends_text(trends: TrendResult) -> str:
+    lines = ["*Trends:*"]
+    if trends.headline:
+        lines.append(trends.headline)
+    if trends.lines:
+        lines.extend(f"- {line}" for line in trends.lines[:3])
+    elif not trends.headline:
+        lines.append("No trends yet")
     return "\n".join(lines)
 
 
